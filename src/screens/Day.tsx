@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { errText } from '../api';
 import { TxnRow } from '../components/ui';
 import { addDays, fmtDay, inr, today } from '../format';
+import { isPhone } from '../native';
+import { smsAccounts } from '../phone';
 import { accMap, cachedDay, catMap, goDay, isSpend, loadDay, prefetchDay, reviewCount, sheet, version } from '../store';
 import type { Txn } from '../types';
 
@@ -82,6 +84,11 @@ export function Day({ date }: { date: string }) {
         {(pending > 0 || reviewCount.value > 0) && (
           <a class="pill" href="#/review">
             {reviewCount.value} to review
+          </a>
+        )}
+        {isPhone && smsAccounts().length === 0 && (
+          <a class="pill" href="#/more">
+            Set up bank SMS
           </a>
         )}
         {!isToday && (

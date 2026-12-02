@@ -1,0 +1,98 @@
+name: Android APK
+
+# Builds the phone app in the cloud (no Android Studio needed) and publishes the APK
+# as a GitHub Release. Download link that always points at the newest build:
+#   https://github.com/P-25/Spend-Khata/releases/latest/download/spend-khata.apk
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - 'vite.config.ts'
+      - '.env.production'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write # to publish the release
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: npm ci
+
+      - name: Test the SMS reader (web + phone versions)
+        run: |
+          npm test
+          npm run test:java
+
+      - name: Build the app
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Signing key from repo secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/spendkhata.jks"
+            echo "SK_KEYSTORE=$RUNNER_TEMP/spendkhata.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ANDROID_KEYSTORE_B64 secret not set: building a debug APK. It can't be updated in place by a later signed build."
+          fi
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          SK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$SK_KEYSTORE" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/spend-khata.apk"
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/spend-khata.apk"
+          fi
+
+      - name: Publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="apk-${{ github.run_number }}"
+          kind=$([ -n "$SK_KEYSTORE" ] && echo "signed" || echo "debug")
+          gh release create "$tag" "$RUNNER_TEMP/spend-khata.apk" \
+            --title "Spend Khata ${{ github.run_number }} ($kind)" \
+            --notes "Build of ${GITHUB_SHA::7}. Open this page on your phone and tap spend-khata.apk to install." \
+            --latest
+          # keep only the 5 newest builds
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^apk-' | sort -t- -k2 -n -r | tail -n +6 |
+            while read -r old; do gh release delete "$old" --cleanup-tag --yes; done

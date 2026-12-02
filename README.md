@@ -34,9 +34,27 @@ The publishable key in `.env.production` is meant to be public: without a PIN se
 Push to a GitHub repo (branch `master`), then in the repo: **Settings → Pages → Source: GitHub Actions**.
 `.github/workflows/deploy.yml` builds and publishes on every push. Site: `https://p-25.github.io/Spend-Khata/`.
 
+## Android app (bank SMS → notification)
+
+Built in the cloud by `.github/workflows/android.yml` (no Android Studio needed). Each push that touches the app
+publishes a release; the newest APK is always at
+`https://github.com/P-25/Spend-Khata/releases/latest/download/spend-khata.apk`.
+
+- **Signing (one time):** repo **Settings → Secrets and variables → Actions → New repository secret**:
+  `ANDROID_KEYSTORE_B64` = contents of `private/spendkhata.jks.b64`,
+  `ANDROID_KEYSTORE_PASSWORD` = the value in `private/android-keystore-password.txt`.
+  Back up `private/spendkhata.jks` + password: without them, future versions can't install over the current one.
+  Without the secrets the build makes a debug APK instead.
+- **On the phone:** install the APK, unlock with your PIN, then **More → Bank SMS on this phone** → Allow SMS and
+  notifications. If Android says *Restricted setting*: App info → ⋮ → *Allow restricted settings*.
+  Your ICICI account needs its last digits set under **Accounts**.
+- Only ICICI savings-account debit SMS are read (`IciciSms.java`, same rules as `src/sms/icici.ts`; both are tested
+  against `tests/sms-fixtures.json`: `npm test`, `npm run test:java`). Every other SMS, OTPs included, is dropped on the phone.
+- Offline or locked: the debit waits on the phone and is sent the next time the app is opened or another debit arrives.
+
 ## Never committed
 
-`private/` (statements, seeds, SMS samples) and `local-stack/.env.local` are in `.gitignore`.
+`private/` (statements, seeds, SMS samples, signing key) and `local-stack/.env.local` are in `.gitignore`.
 
 ## Layout
 

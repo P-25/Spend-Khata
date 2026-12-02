@@ -8,13 +8,17 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "local-db": "docker compose -f local-stack/docker-compose.yml up -d",
-    "test": "node --experimental-strip-types --no-warnings --test tests/sms.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test tests/sms.test.ts",
+    "test:java": "javac -d build/javatest android/app/src/main/java/app/spendkhata/personal/IciciSms.java tests/java/SmsFixtureTest.java && java -cp build/javatest SmsFixtureTest"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
     "@preact/signals": "^2.11.4",
     "preact": "^11.2.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@preact/preset-vite": "^2.10.6",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"

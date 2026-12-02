@@ -1,5 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { api, errText } from '../api';
+import { isPhone, native } from '../native';
+import { configurePhone, notificationButtons, phoneStatus, refreshPhoneStatus, setNotificationButtons, smsAccounts } from '../phone';
 import { lockNow } from '../session';
 import { accounts, categories, reloadReference, showToast } from '../store';
 import type { Account, Category } from '../types';
@@ -19,14 +21,99 @@ export default function More() {
           🔒 Lock now
         </button>
       </header>
+      {isPhone && <PhoneCapture />}
       <Categories />
       <Accounts />
       <p class="footnote">
         Spend Khata · personal · data stays in your own Supabase project.
         <br />
-        Locks itself after 30 minutes without use.
+        {isPhone ? 'On this phone it stays unlocked until you tap Lock now.' : 'Locks itself after 30 minutes without use.'}
       </p>
     </section>
+  );
+}
+
+function PhoneCapture() {
+  const s = phoneStatus.value;
+  const [buttons, setButtons] = useState(notificationButtons());
+  const noDigits = smsAccounts().length === 0;
+
+  useEffect(() => {
+    refreshPhoneStatus();
+    const again = () => document.visibilityState === 'visible' && refreshPhoneStatus();
+    document.addEventListener('visibilitychange', again);
+    return () => document.removeEventListener('visibilitychange', again);
+  }, []);
+
+  const ask = async (fn: () => Promise<typeof s>) => {
+    try {
+      phoneStatus.value = await fn();
+    } catch (e) {
+      showToast(errText(e));
+    }
+  };
+
+  const pick = (id: number) => {
+    const next = buttons.includes(id) ? buttons.filter((b) => b !== id) : [...buttons, id].slice(-2);
+    setButtons(next);
+    setNotificationButtons(next);
+  };
+
+  return (
+    <div class="card">
+      <h2 class="sec flush">Bank SMS on this phone</h2>
+      {noDigits && (
+        <p class="error">Add the last digits of your ICICI account under Accounts below, or debit SMS can't be matched.</p>
+      )}
+      <div class="acc">
+        <span>Read bank SMS</span>
+        {s?.sms ? (
+          <small>On</small>
+        ) : (
+          <button type="button" class="btn primary" onClick={() => ask(() => native.requestSms())}>
+            Allow
+          </button>
+        )}
+      </div>
+      <div class="acc">
+        <span>Notifications</span>
+        {s?.notifications ? (
+          <small>On</small>
+        ) : (
+          <button type="button" class="btn primary" onClick={() => ask(() => native.requestNotifications())}>
+            Allow
+          </button>
+        )}
+      </div>
+      {s && s.pending > 0 && (
+        <div class="acc">
+          <span>{s.pending} waiting to send</span>
+          <button type="button" class="btn ghost" onClick={() => ask(() => native.flush())}>
+            Send now
+          </button>
+        </div>
+      )}
+      {s && !s.sms && (
+        <p class="hint">
+          If Android says <b>Restricted setting</b>, open{' '}
+          <button type="button" class="link" onClick={() => native.openAppSettings()}>
+            App info
+          </button>
+          , tap ⋮ (top right) → <b>Allow restricted settings</b>, then come back and tap Allow again.
+        </p>
+      )}
+      <div class="group-label">Notification buttons (pick 2 · Reject is always there)</div>
+      <div class="chips">
+        {categories.value
+          .filter((c) => !c.archived && c.kind === 'expense')
+          .map((c) => (
+            <button type="button" class={'chip' + (buttons.includes(c.id) ? ' on' : '')} onClick={() => pick(c.id)}>
+              {c.emoji} {c.name}
+            </button>
+          ))}
+      </div>
+      <p class="hint">Only ICICI savings-account debit SMS are read. Every other SMS, OTPs included, is ignored on the phone and never leaves it.</p>
+    </div>
   );
 }
 
@@ -42,6 +129,7 @@ function Categories() {
       if (edit.id) await api.patch(`categories?id=eq.${edit.id}`, body);
       else await api.post('categories', { ...body, sort: 50 });
       await reloadReference();
+      configurePhone();
       setEdit(null);
       showToast('Category saved');
     } catch (e) {
@@ -119,6 +207,7 @@ function Accounts() {
       if (edit.id) await api.patch(`accounts?id=eq.${edit.id}`, body);
       else await api.post('accounts', { ...body, kind: 'bank', sort: 5 });
       await reloadReference();
+      configurePhone();
       setEdit(null);
       showToast('Account saved');
     } catch (e) {

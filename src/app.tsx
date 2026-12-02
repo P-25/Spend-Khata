@@ -5,6 +5,7 @@ import { Day } from './screens/Day';
 import { Pin } from './screens/Pin';
 import { Review } from './screens/Review';
 import { TxnSheet } from './screens/TxnSheet';
+import { configurePhone } from './phone';
 import { token } from './session';
 import { bootstrap, ready, route, sheet, showToast } from './store';
 
@@ -20,7 +21,9 @@ export function App() {
 function Shell() {
   useEffect(() => {
     ready.value = false;
-    bootstrap().catch((e) => showToast(errText(e)));
+    bootstrap()
+      .then(configurePhone)
+      .catch((e) => showToast(errText(e)));
   }, []);
 
   if (!ready.value) return <div class="loading full">Loading…</div>;

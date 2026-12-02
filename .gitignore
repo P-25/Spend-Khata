@@ -5,3 +5,4 @@ dist/
 # Personal data: statement exports, seeds and SMS samples never go to GitHub.
 private/
 local-stack/.env.local
+build/

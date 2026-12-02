@@ -1,0 +1,8 @@
+{
+  "appId": "app.spendkhata.personal",
+  "appName": "Spend Khata",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}
