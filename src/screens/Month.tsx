@@ -2,34 +2,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errText } from '../api';
 import { TxnRow } from '../components/ui';
 import { addMonths, fmtMonth, fmtShortDay, inr, thisMonth } from '../format';
-import { LIST_FIELDS, accMap, catMap, goMonth, sheet, version } from '../store';
+import { LIST_FIELDS, catMap, goMonth, sheet, version } from '../store';
 import type { MonthSummary, Txn } from '../types';
 
 // Everything on this page is the chosen month only: the 1st to the last day, nothing from other months.
 const cache = new Map<string, MonthSummary>();
-const cashCache = new Map<string, number>();
-
-/** Cash that came in this month (ATM, cash convert) minus cash spends logged this month. */
-async function monthCash(month: string) {
-  const rows = await api.get<Pick<Txn, 'amount' | 'direction' | 'account_id' | 'category_id'>[]>(
-    `transactions?select=amount,direction,account_id,category_id&occurred_on=gte.${month}-01&occurred_on=lt.${addMonths(month, 1)}-01&status=eq.confirmed&deleted_at=is.null`,
-  );
-  let n = 0;
-  for (const t of rows) {
-    const acc = accMap.value.get(t.account_id);
-    const flow = t.category_id ? catMap.value.get(t.category_id)?.cash_flow : null;
-    const amt = Number(t.amount);
-    if (acc?.kind === 'cash') n += t.direction === 'credit' ? amt : -amt;
-    else if (flow === 'in') n += amt;
-    else if (flow === 'out') n -= amt;
-  }
-  return n;
-}
-
 export default function Month({ month }: { month: string }) {
   const [data, setData] = useState<MonthSummary | undefined>(cache.get(month));
   const [err, setErr] = useState('');
-  const [cash, setCash] = useState<number | undefined>(cashCache.get(month));
   const [open, setOpen] = useState<number | null | undefined>(undefined); // category drill-down
   const v = version.value;
 
@@ -38,13 +18,6 @@ export default function Month({ month }: { month: string }) {
     setData(cache.get(month));
     setErr('');
     setOpen(undefined);
-    setCash(cashCache.get(month));
-    monthCash(month)
-      .then((n) => {
-        cashCache.set(month, n);
-        if (live) setCash(n);
-      })
-      .catch(() => {});
     api
       .rpc<MonthSummary>('month_summary', { p_month: `${month}-01` })
       .then((d) => {
@@ -58,7 +31,7 @@ export default function Month({ month }: { month: string }) {
   }, [month, v]);
 
   const isCurrent = month === thisMonth();
-  const cats = data ? data.by_category.filter((c) => c.total > 0) : [];
+  const cats = data ? data.by_category.filter((c) => Number(c.total) > 0) : [];
   const maxCat = Math.max(1, ...cats.map((c) => c.total));
   const monthName = fmtMonth(month).split(' ')[0];
 
@@ -89,16 +62,6 @@ export default function Month({ month }: { month: string }) {
               {data.one_off > 0 && (
                 <span>
                   Without one-offs <b>{inr(data.total - data.one_off)}</b>
-                </span>
-              )}
-              {data.income > 0 && (
-                <span>
-                  Income <b>{inr(data.income)}</b>
-                </span>
-              )}
-              {cash != null && cash > 0 && (
-                <span>
-                  Cash not logged as spent <b>{inr(cash)}</b>
                 </span>
               )}
             </div>
@@ -243,7 +206,7 @@ function CategoryList({ month, categoryId }: { month: string; categoryId: number
     const cat = categoryId == null ? 'category_id=is.null&direction=eq.debit' : `category_id=eq.${categoryId}`;
     api
       .get<Txn[]>(
-        `transactions?select=${LIST_FIELDS}&${cat}&occurred_on=gte.${month}-01&occurred_on=lt.${end}&deleted_at=is.null&status=neq.rejected&order=occurred_at.desc&limit=200`,
+        `transactions?select=${LIST_FIELDS}&${cat}&direction=eq.debit&occurred_on=gte.${month}-01&occurred_on=lt.${end}&deleted_at=is.null&status=neq.rejected&order=occurred_at.desc&limit=200`,
       )
       .then(setRows)
       .catch(() => setRows([]));

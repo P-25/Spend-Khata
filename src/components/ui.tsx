@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentType } from 'preact';
 import { inr } from '../format';
-import { accMap, catMap, categoriesFor, reviewCount, route, toast } from '../store';
+import { accMap, catMap, categoriesFor, net, reviewCount, route, toast } from '../store';
 import type { Direction, Txn } from '../types';
 
 // ───────── category chips: one tap to tag ─────────
@@ -59,9 +59,9 @@ export function TxnRow({ t, onOpen }: { t: Txn; onOpen: (t: Txn) => void }) {
         <span class="row-title">{t.payee || t.description || 'No name'}</span>
         <span class="row-sub">{sub}</span>
       </span>
-      <span class={'row-amt' + (t.direction === 'credit' ? ' cr' : '')}>
-        {t.direction === 'credit' ? '+' : ''}
-        {inr(t.amount)}
+      <span class="row-amt">
+        {inr(net(t))}
+        {Number(t.got_back) > 0 && <small class="row-back">got {inr(Number(t.got_back))} back</small>}
       </span>
     </button>
   );

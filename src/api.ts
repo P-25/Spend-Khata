@@ -35,6 +35,7 @@ async function call(method: string, path: string, body?: unknown, prefer?: strin
     }
     // Expired or missing session → back to the PIN screen.
     if (r.status === 401 || code === '42501') setToken(null);
+    if (/got_back/.test(message)) message = 'The database needs an update: run supabase/03-got-back.sql in the Supabase SQL Editor.';
     if (code === '23505') message = 'This transaction already exists (same UPI ref).';
     throw new ApiError(r.status, message, code);
   }

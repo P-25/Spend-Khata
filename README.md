@@ -1,6 +1,6 @@
 # Spend Khata
 
-Personal daily expense book: bank + cash, one-tap categories, month report.
+Personal daily expense book: bank + cash spending only (money received is not tracked), one-tap categories, month report.
 Web app (Preact + Vite) on GitHub Pages, data in your own Supabase project, opened with a 6-digit PIN.
 
 ## One-time Supabase setup
@@ -13,8 +13,9 @@ In the Supabase dashboard → **SQL Editor** → **New query**, run these in ord
    select public.set_pin('your 6 digits here');
    ```
    Run the same line again any time to change or reset the PIN (it also locks every device).
-3. *(Optional)* **`private/02-my-rules.sql`** — your account digits + self-transfer rule. Not in GitHub.
-4. *(Optional)* **`private/seed-nov-2026.sql`** — your November 2026 statement as test data. Not in GitHub.
+3. **`supabase/03-got-back.sql`** — expense-only month report + "got money back" (only if you ran step 1 before 2 Dec 2026; new setups already have it).
+4. *(Optional)* **`private/02-my-rules.sql`** — your account digits + self-transfer rule. Not in GitHub.
+5. *(Optional)* **`private/seed-nov-2026.sql`** — your November 2026 statement as test data. Not in GitHub.
 
 Wrong PINs: 5 tries, then entry locks for 15 min, doubling each time (max 24 h).
 

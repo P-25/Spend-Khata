@@ -175,11 +175,13 @@ create table if not exists public.transactions (
   upi_ref text,
   bank_ref text,
   original_amount numeric(12, 2),
+  got_back numeric(12, 2) not null default 0, -- paid back in the same month; the month counts amount − got_back
   sms_text text,
   sms_sender text,
   deleted_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint transactions_got_back_ok check (got_back >= 0 and got_back <= amount)
 );
 
 create index if not exists tx_day on public.transactions (occurred_on, occurred_at desc) where deleted_at is null;
@@ -265,56 +267,38 @@ create or replace function public.month_summary(p_month date) returns json
 language sql stable as $$
 with b as (
   select date_trunc('month', p_month)::date as m0,
-         (date_trunc('month', p_month) + interval '1 month')::date as m1,
-         (date_trunc('month', p_month) - interval '1 month')::date as p0
+         (date_trunc('month', p_month) + interval '1 month')::date as m1
 ),
-t as (
-  select t.*, c.kind as ckind, (t.occurred_on >= b.m0) as cur
+spend as (
+  select t.category_id, t.payee, t.occurred_on, t.one_off, t.status, t.account_id,
+         t.amount - t.got_back as amt
     from public.transactions t
     left join public.categories c on c.id = t.category_id
     cross join b
-   where t.deleted_at is null and t.status <> 'rejected'
-     and t.occurred_on >= b.p0 and t.occurred_on < b.m1
-),
-spend as (
-  select * from t where direction = 'debit' and coalesce(ckind, 'expense') = 'expense'
+   where t.deleted_at is null and t.status <> 'rejected' and t.direction = 'debit'
+     and coalesce(c.kind, 'expense') = 'expense'
+     and t.occurred_on >= b.m0 and t.occurred_on < b.m1
 )
 select json_build_object(
-  'total',      coalesce((select sum(amount) from spend where cur), 0),
-  'prev_total', coalesce((select sum(amount) from spend where not cur), 0),
-  'one_off',    coalesce((select sum(amount) from spend where cur and one_off), 0),
-  'count',      (select count(*) from spend where cur),
-  'unreviewed', (select count(*) from t where cur and status = 'review'),
-  'income',     coalesce((select sum(amount) from t where cur and direction = 'credit' and ckind = 'income'), 0),
+  'total',      coalesce((select sum(amt) from spend), 0),
+  'one_off',    coalesce((select sum(amt) from spend where one_off), 0),
+  'count',      (select count(*) from spend),
+  'unreviewed', (select count(*) from spend where status = 'review'),
   'by_category', coalesce((
       select json_agg(x order by x.total desc nulls last) from (
-        select category_id,
-               coalesce(sum(amount) filter (where cur), 0) as total,
-               coalesce(sum(amount) filter (where not cur), 0) as prev,
-               count(*) filter (where cur) as n
-          from spend group by category_id) x), '[]'::json),
+        select category_id, sum(amt) as total, count(*) as n
+          from spend group by category_id having sum(amt) > 0) x), '[]'::json),
   'by_account', coalesce((
       select json_agg(x) from (
-        select account_id, sum(amount) as total from spend where cur group by account_id) x), '[]'::json),
+        select account_id, sum(amt) as total from spend group by account_id) x), '[]'::json),
   'top_payees', coalesce((
       select json_agg(x) from (
-        select payee, sum(amount) as total, count(*) as n
-          from spend where cur and payee is not null
-         group by payee order by 2 desc limit 8) x), '[]'::json),
+        select payee, sum(amt) as total, count(*) as n
+          from spend where payee is not null
+         group by payee having sum(amt) > 0 order by 2 desc limit 8) x), '[]'::json),
   'daily', coalesce((
       select json_object_agg(occurred_on, total) from (
-        select occurred_on, sum(amount) as total from spend where cur group by occurred_on) x), '{}'::json),
-  'cash_balance', (
-      select coalesce(sum(case
-               when a.kind = 'cash' and t2.direction = 'credit' then t2.amount
-               when a.kind = 'cash' and t2.direction = 'debit'  then -t2.amount
-               when a.kind = 'bank' and c2.cash_flow = 'in'     then t2.amount
-               when a.kind = 'bank' and c2.cash_flow = 'out'    then -t2.amount
-               else 0 end), 0)
-        from public.transactions t2
-        join public.accounts a on a.id = t2.account_id
-        left join public.categories c2 on c2.id = t2.category_id
-       where t2.deleted_at is null and t2.status = 'confirmed')
+        select occurred_on, sum(amt) as total from spend group by occurred_on having sum(amt) > 0) x), '{}'::json)
 );
 $$;
 

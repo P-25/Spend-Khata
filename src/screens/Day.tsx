@@ -4,7 +4,7 @@ import { TxnRow } from '../components/ui';
 import { addDays, fmtDay, inr, today } from '../format';
 import { isPhone } from '../native';
 import { smsAccounts } from '../phone';
-import { accMap, cachedDay, catMap, goDay, isSpend, loadDay, prefetchDay, reviewCount, sheet, version } from '../store';
+import { accMap, cachedDay, goDay, isSpend, loadDay, net, prefetchDay, reviewCount, sheet, version } from '../store';
 import type { Txn } from '../types';
 
 export function Day({ date }: { date: string }) {
@@ -45,11 +45,8 @@ export function Day({ date }: { date: string }) {
 
   const list = rows ?? [];
   const spend = list.filter(isSpend);
-  const spent = spend.reduce((s, t) => s + Number(t.amount), 0);
-  const cash = spend.filter((t) => accMap.value.get(t.account_id)?.kind === 'cash').reduce((s, t) => s + Number(t.amount), 0);
-  const received = list
-    .filter((t) => t.direction === 'credit' && catMap.value.get(t.category_id ?? -1)?.kind !== 'transfer')
-    .reduce((s, t) => s + Number(t.amount), 0);
+  const spent = spend.reduce((s, t) => s + net(t), 0);
+  const cash = spend.filter((t) => accMap.value.get(t.account_id)?.kind === 'cash').reduce((s, t) => s + net(t), 0);
   const pending = list.filter((t) => t.status === 'review').length;
 
   return (
@@ -79,7 +76,6 @@ export function Day({ date }: { date: string }) {
         <div class="total-num">{rows ? inr(spent) : '…'}</div>
         <div class="total-split">
           Bank {inr(spent - cash)} · Cash {inr(cash)}
-          {received > 0 && <> · Received {inr(received)}</>}
         </div>
         {(pending > 0 || reviewCount.value > 0) && (
           <a class="pill" href="#/review">

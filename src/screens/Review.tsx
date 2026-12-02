@@ -30,7 +30,7 @@ export function Review() {
 
   const fetchPage = (offset: number) =>
     api.get<Txn[]>(
-      `transactions?select=${LIST_FIELDS},sms_text&status=eq.review&deleted_at=is.null&order=occurred_at.desc&limit=${PAGE}&offset=${offset}`,
+      `transactions?select=${LIST_FIELDS},sms_text&status=eq.review&direction=eq.debit&deleted_at=is.null&order=occurred_at.desc&limit=${PAGE}&offset=${offset}`,
     );
 
   useEffect(() => {
@@ -139,9 +139,8 @@ export function Review() {
                     {fmtShortDay(t.occurred_on)} · {fmtTime(t.occurred_at)} · {acc?.name} · {t.source === 'sms' ? 'SMS' : t.source === 'statement' ? 'Statement' : 'Manual'}
                   </div>
                 </div>
-                <div class={'rcard-amt' + (t.direction === 'credit' ? ' cr' : '')}>
-                  {t.direction === 'credit' ? '+' : '−'}
-                  {inr(t.amount)}
+                <div class="rcard-amt">
+                  −{inr(t.amount)}
                 </div>
               </div>
               {text && <div class="rcard-text">{text}</div>}

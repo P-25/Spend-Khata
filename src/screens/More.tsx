@@ -139,7 +139,8 @@ function Categories() {
     }
   };
 
-  const groups: Category['kind'][] = ['expense', 'transfer', 'income'];
+  // Money received is not tracked, so income categories are not offered.
+  const groups: Category['kind'][] = ['expense', 'transfer'];
 
   return (
     <div class="card">

@@ -39,6 +39,8 @@ export interface Txn {
   upi_ref?: string | null;
   bank_ref?: string | null;
   original_amount?: number | null;
+  /** Paid back in the same month; the month counts amount − got_back. */
+  got_back?: number;
   sms_text?: string | null;
   sms_sender?: string | null;
   deleted_at?: string | null;
@@ -46,14 +48,11 @@ export interface Txn {
 
 export interface MonthSummary {
   total: number;
-  prev_total: number;
   one_off: number;
   count: number;
   unreviewed: number;
-  income: number;
-  by_category: { category_id: number | null; total: number; prev: number; n: number }[];
+  by_category: { category_id: number | null; total: number; n: number }[];
   by_account: { account_id: number; total: number }[];
   top_payees: { payee: string; total: number; n: number }[];
   daily: Record<string, number>;
-  cash_balance: number;
 }

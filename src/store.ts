@@ -37,7 +37,7 @@ export async function reloadReference() {
 
 export function refreshReviewCount() {
   api
-    .count('transactions?status=eq.review&deleted_at=is.null')
+    .count('transactions?status=eq.review&direction=eq.debit&deleted_at=is.null')
     .then((n) => (reviewCount.value = n))
     .catch(() => {});
 }
@@ -51,6 +51,9 @@ export function categoriesFor(direction: Txn['direction']) {
   return [...fits.filter((c) => c.kind !== 'transfer'), ...fits.filter((c) => c.kind === 'transfer')];
 }
 
+/** What a payment costs you: its amount minus anything paid back in the same month. */
+export const net = (t: Txn) => Number(t.amount) - Number(t.got_back ?? 0);
+
 /** Spending = debits that aren't transfers. Unreviewed debits count until you say otherwise. */
 export function isSpend(t: Txn) {
   if (t.direction !== 'debit' || t.status === 'rejected') return false;
@@ -61,14 +64,14 @@ export function isSpend(t: Txn) {
 // ───────── transactions ─────────
 
 export const LIST_FIELDS =
-  'id,account_id,direction,amount,occurred_on,occurred_at,payee,payee_key,description,category_id,suggested_category_id,status,one_off,note,source';
+  'id,account_id,direction,amount,occurred_on,occurred_at,payee,payee_key,description,category_id,suggested_category_id,status,one_off,note,source,got_back';
 
 const dayCache = new Map<string, Txn[]>();
 export const cachedDay = (d: string) => dayCache.get(d);
 
 export async function loadDay(d: string) {
   const rows = await api.get<Txn[]>(
-    `transactions?select=${LIST_FIELDS}&occurred_on=eq.${d}&deleted_at=is.null&status=neq.rejected&order=occurred_at.desc`,
+    `transactions?select=${LIST_FIELDS}&occurred_on=eq.${d}&direction=eq.debit&deleted_at=is.null&status=neq.rejected&order=occurred_at.desc`,
   );
   dayCache.set(d, rows);
   return rows;
