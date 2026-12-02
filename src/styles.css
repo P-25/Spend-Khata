@@ -170,7 +170,9 @@ h2 { font-size: 1.05rem; margin: 0; }
 .toast button { background: none; border: 0; color: #5eead4; font-weight: 700; }
 
 /* PIN */
-.pin { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 6px; }
+/* PIN: logo + dots centred in the space above; keypad pinned to the bottom, full width (thumb reach). */
+.pin { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 24px 12px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.pin-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .pin img { border-radius: 16px; }
 .pin h1 { margin-top: 8px; }
 .pin-hint { color: var(--text-2); margin: 0 0 14px; }
@@ -180,8 +182,8 @@ h2 { font-size: 1.05rem; margin: 0; }
 .shake { animation: shake 0.3s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .pin-msg { min-height: 1.4em; color: var(--danger); font-size: 0.9rem; text-align: center; }
-.keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 14px; }
-.key { width: 76px; height: 64px; border-radius: 18px; border: 0; background: var(--surface); box-shadow: var(--shadow); font-size: 1.5rem; font-weight: 600; }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 480px; }
+.key { height: clamp(64px, 10dvh, 84px); border-radius: 18px; border: 0; background: var(--surface); box-shadow: var(--shadow); font-size: 1.75rem; font-weight: 600; color: var(--text); touch-action: manipulation; }
 .key:active { background: var(--brand-soft); }
 
 /* month */

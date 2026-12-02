@@ -45,17 +45,19 @@ export function Pin() {
 
   return (
     <div class="pin">
-      <img src="./icon.svg" alt="" width="64" height="64" />
-      <h1>Spend Khata</h1>
-      <p class="pin-hint">Enter your 6-digit PIN</p>
-      <div class={'dots' + (msg ? ' shake' : '')} aria-label={`${pin.length} of 6 digits entered`}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <span class={'dot' + (i < pin.length ? ' on' : '')} />
-        ))}
+      <div class="pin-top">
+        <img src="./icon.svg" alt="" width="64" height="64" />
+        <h1>Spend Khata</h1>
+        <p class="pin-hint">Enter your 6-digit PIN</p>
+        <div class={'dots' + (msg ? ' shake' : '')} aria-label={`${pin.length} of 6 digits entered`}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <span class={'dot' + (i < pin.length ? ' on' : '')} />
+          ))}
+        </div>
+        <p class="pin-msg" role="alert">
+          {busy ? 'Checking…' : msg}
+        </p>
       </div>
-      <p class="pin-msg" role="alert">
-        {busy ? 'Checking…' : msg}
-      </p>
       <div class="keypad">
         {KEYS.map((k) =>
           k ? (
