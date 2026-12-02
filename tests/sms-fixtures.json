@@ -1,0 +1,108 @@
+{
+  "_note": "Real ICICI/HDFC SMS formats with made-up names, amounts, refs and account XX777. Shared by the TS parser tests and (phase 3) the Kotlin SMS listener tests.",
+  "myAccounts": ["777"],
+  "cases": [
+    {
+      "name": "UPI debit",
+      "sender": "AX-ICICIT-S",
+      "body": "ICICI Bank Acct XX777 debited for Rs 75.00 on 30-Nov-26; RAVI KUMAR credited. UPI:111122223333. Call 18002662 for dispute. SMS BLOCK 777 to 9215676766.",
+      "expect": { "kind": "debit", "amount": 75, "date": "2026-11-30", "payee": "RAVI KUMAR", "upiRef": "111122223333", "accountLast": "777" }
+    },
+    {
+      "name": "UPI debit, payee name wraps lines, big amount",
+      "sender": "AX-ICICIT-S",
+      "body": "ICICI Bank Acct XX777 debited for Rs 10326.00 on 01-Dec-26; ASHA\nMAJUMDAR credited.\nUPI:444455556666. Call 18002662 for dispute. SMS BLOCK 777 to 9215676766.",
+      "expect": { "kind": "debit", "amount": 10326, "date": "2026-12-01", "payee": "ASHA MAJUMDAR", "upiRef": "444455556666" }
+    },
+    {
+      "name": "Bill pay / internet transfer",
+      "sender": "BP-ICICIT-S",
+      "body": "ICICI Bank Acc XX777 debited Rs. 2,450.00 on 01-Dec-26 InfoBIL*INFT*FL12.Avl Bal Rs. 52,040.50.To dispute call 18002662 or SMS BLOCK 777 to 9215676766",
+      "expect": { "kind": "debit", "amount": 2450, "date": "2026-12-01", "payee": "Bill payment / transfer", "upiRef": null, "info": "InfoBIL*INFT*FL12", "balance": 52040.5 }
+    },
+    {
+      "name": "ATM / cash machine",
+      "sender": "BT-ICICIT-S",
+      "body": "ICICI Bank Acc XX777 debited Rs. 20,000.00 on 24-Nov-26 CAM*01234ABC*. Avb Bal Rs. 1,24,100.00. To dispute Call 18002662 or SMS BLOCK 777 to 9215676766 .",
+      "expect": { "kind": "debit", "amount": 20000, "date": "2026-11-24", "payee": "ATM cash withdrawal", "balance": 124100 }
+    },
+    {
+      "name": "Upcoming Autopay mandate (not a payment yet)",
+      "sender": "AX-ICICIT-T",
+      "body": "ICICI Bank SAVINGS Account XX777 will be debited for Rs 199.00 on 16-Oct-26 towards Autopay for NETFLIX COM, Upi Mandate, Unique Mandate Number 0123abcd@ibl",
+      "expect": { "kind": "ignore", "reason": "upcoming-mandate" }
+    },
+    {
+      "name": "Credit card spend",
+      "sender": "JX-ICICIT-S",
+      "body": "INR 4,939.00 spent using ICICI Bank Card XX1234 on 10-Oct-26 on AMAZON PAY IN E. Avl Limit: INR 94,191.33. If not you, call 1800 2662/SMS BLOCK 1234 to 9215676766.",
+      "expect": { "kind": "ignore", "reason": "card" }
+    },
+    {
+      "name": "Credit card spend, other wording",
+      "sender": "JX-ICICIT-S",
+      "body": "Rs 15,830.49 spent on ICICI Bank Card XX1234 on 31-Oct-26 at PAYU PAYMENTS P. Avl Lmt: Rs 72,308.84. To dispute, call 18002662/SMS BLOCK 1234 to 9215676766.",
+      "expect": { "kind": "ignore", "reason": "card" }
+    },
+    {
+      "name": "Credit card statement",
+      "sender": "BP-ICICIT-S",
+      "body": "ICICI Bank Credit Card XX1234 Statement is sent to ab*****@gmail.com. Total of Rs 475.00 or minimum of Rs 100.00 is due by 08-DEC-26.",
+      "expect": { "kind": "ignore", "reason": "card" }
+    },
+    {
+      "name": "Card settings notice",
+      "sender": "JX-ICICIT-S",
+      "body": "Dear Customer, as per your request, the card usage settings have been successfully updated on your ICICI Bank Debit Card XX5678.For details, call Customer Care.",
+      "expect": { "kind": "ignore", "reason": "not-a-debit" }
+    },
+    {
+      "name": "Courier / delivery notice",
+      "sender": "BT-ICICIT-S",
+      "body": "Delivered! Your new Credit Card for ICICI Bank Account XX7777 is delivered to MR ABC At 14:34 on 23-NOV-26.",
+      "expect": { "kind": "ignore", "reason": "card" }
+    },
+    {
+      "name": "HDFC (not tracked for now)",
+      "sender": "JD-HDFCBK-S",
+      "body": "Sent Rs.7612.00 From HDFC Bank A/C *1111 To SOMEONE On 24/11/26 Ref 998877665544",
+      "expect": { "kind": "ignore", "reason": "not-icici" }
+    },
+    {
+      "name": "Promotional header with debit wording",
+      "sender": "VM-ICICIB-P",
+      "body": "Get Rs 500 cashback! Your account will not be debited for joining fee. Apply now.",
+      "expect": { "kind": "ignore", "reason": "promotional" }
+    },
+    {
+      "name": "Look-alike sender",
+      "sender": "AD-ICICIX-S",
+      "body": "ICICI Bank Acct XX777 debited for Rs 5000.00 on 01-Dec-26; SCAM credited. UPI:999999999999.",
+      "expect": { "kind": "ignore", "reason": "not-icici" }
+    },
+    {
+      "name": "OTP",
+      "sender": "AX-ICICIT-S",
+      "body": "123456 is the OTP for your transaction of Rs 75.00 on ICICI Bank Acct XX777. Do not share it with anyone.",
+      "expect": { "kind": "ignore", "reason": "otp" }
+    },
+    {
+      "name": "Someone else's account number",
+      "sender": "AX-ICICIT-S",
+      "body": "ICICI Bank Acct XX999 debited for Rs 75.00 on 30-Nov-26; RAVI KUMAR credited. UPI:111122223333. Call 18002662 for dispute.",
+      "expect": { "kind": "ignore", "reason": "other-account" }
+    },
+    {
+      "name": "Credit to your account (debits only for now)",
+      "sender": "AX-ICICIT-S",
+      "body": "Dear Customer, Acct XX777 is credited with Rs 2000.00 on 04-Nov-26 from PRITAM. UPI:123412341234-ICICI Bank.",
+      "expect": { "kind": "ignore", "reason": "not-a-debit" }
+    },
+    {
+      "name": "Unknown debit format on your account",
+      "sender": "AX-ICICIT-S",
+      "body": "Your ICICI Bank Acct XX777 has been debited towards NACH mandate by Rs 2500 dated 10-Nov-26.",
+      "expect": { "kind": "ignore", "reason": "unreadable" }
+    }
+  ]
+}

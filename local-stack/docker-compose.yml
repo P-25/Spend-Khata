@@ -1,0 +1,21 @@
+# Local stand-in for Supabase (Postgres + PostgREST) to test Spend Khata offline.
+#   docker compose -f local-stack/docker-compose.yml up -d
+name: spend-khata-local
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_PASSWORD: local-only
+    ports: ["54322:5432"]
+    volumes:
+      - ./00-supabase-roles.sql:/docker-entrypoint-initdb.d/00-roles.sql:ro
+      - ../supabase/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+  rest:
+    image: postgrest/postgrest:v12.2.3
+    depends_on: [db]
+    environment:
+      PGRST_DB_URI: postgres://authenticator:local-only@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+    ports: ["54321:3000"]
+    restart: unless-stopped
