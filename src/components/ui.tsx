@@ -75,7 +75,7 @@ export function Nav() {
   const item = (name: string, href: string, icon: string, label: string, badge?: number) => (
     <a href={href} class={'nav-i' + (r === name ? ' on' : '')} aria-current={r === name ? 'page' : undefined}>
       <span class="nav-ico" aria-hidden="true">
-        {icon}
+        <span class="nav-emoji">{icon}</span>
         {badge ? <span class="badge">{badge > 99 ? '99+' : badge}</span> : null}
       </span>
       <span>{label}</span>

@@ -2,14 +2,34 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errText } from '../api';
 import { TxnRow } from '../components/ui';
 import { addMonths, fmtMonth, fmtShortDay, inr, thisMonth } from '../format';
-import { LIST_FIELDS, catMap, goMonth, sheet, version } from '../store';
+import { LIST_FIELDS, accMap, catMap, goMonth, sheet, version } from '../store';
 import type { MonthSummary, Txn } from '../types';
 
+// Everything on this page is the chosen month only: the 1st to the last day, nothing from other months.
 const cache = new Map<string, MonthSummary>();
+const cashCache = new Map<string, number>();
+
+/** Cash that came in this month (ATM, cash convert) minus cash spends logged this month. */
+async function monthCash(month: string) {
+  const rows = await api.get<Pick<Txn, 'amount' | 'direction' | 'account_id' | 'category_id'>[]>(
+    `transactions?select=amount,direction,account_id,category_id&occurred_on=gte.${month}-01&occurred_on=lt.${addMonths(month, 1)}-01&status=eq.confirmed&deleted_at=is.null`,
+  );
+  let n = 0;
+  for (const t of rows) {
+    const acc = accMap.value.get(t.account_id);
+    const flow = t.category_id ? catMap.value.get(t.category_id)?.cash_flow : null;
+    const amt = Number(t.amount);
+    if (acc?.kind === 'cash') n += t.direction === 'credit' ? amt : -amt;
+    else if (flow === 'in') n += amt;
+    else if (flow === 'out') n -= amt;
+  }
+  return n;
+}
 
 export default function Month({ month }: { month: string }) {
   const [data, setData] = useState<MonthSummary | undefined>(cache.get(month));
   const [err, setErr] = useState('');
+  const [cash, setCash] = useState<number | undefined>(cashCache.get(month));
   const [open, setOpen] = useState<number | null | undefined>(undefined); // category drill-down
   const v = version.value;
 
@@ -18,6 +38,13 @@ export default function Month({ month }: { month: string }) {
     setData(cache.get(month));
     setErr('');
     setOpen(undefined);
+    setCash(cashCache.get(month));
+    monthCash(month)
+      .then((n) => {
+        cashCache.set(month, n);
+        if (live) setCash(n);
+      })
+      .catch(() => {});
     api
       .rpc<MonthSummary>('month_summary', { p_month: `${month}-01` })
       .then((d) => {
@@ -31,9 +58,9 @@ export default function Month({ month }: { month: string }) {
   }, [month, v]);
 
   const isCurrent = month === thisMonth();
-  const prevLabel = fmtMonth(addMonths(month, -1)).split(' ')[0];
-  const delta = data && data.prev_total > 0 ? ((data.total - data.prev_total) / data.prev_total) * 100 : null;
-  const maxCat = data ? Math.max(1, ...data.by_category.map((c) => Math.max(c.total, c.prev))) : 1;
+  const cats = data ? data.by_category.filter((c) => c.total > 0) : [];
+  const maxCat = Math.max(1, ...cats.map((c) => c.total));
+  const monthName = fmtMonth(month).split(' ')[0];
 
   return (
     <section class="screen">
@@ -56,13 +83,7 @@ export default function Month({ month }: { month: string }) {
             <div class="total-label">Spent{isCurrent ? ' so far' : ''}</div>
             <div class="total-num">{inr(data.total)}</div>
             <div class="total-split">
-              {delta == null ? (
-                `Nothing recorded in ${prevLabel}`
-              ) : (
-                <>
-                  {delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(0)}% vs {prevLabel} ({inr(data.prev_total)})
-                </>
-              )}
+              {data.count} {data.count === 1 ? 'payment' : 'payments'} · 1–{lastDay(month)} {monthName}
             </div>
             <div class="stats">
               {data.one_off > 0 && (
@@ -75,9 +96,11 @@ export default function Month({ month }: { month: string }) {
                   Income <b>{inr(data.income)}</b>
                 </span>
               )}
-              <span>
-                Cash not yet logged as spent <b>{inr(data.cash_balance)}</b>
-              </span>
+              {cash != null && cash > 0 && (
+                <span>
+                  Cash not logged as spent <b>{inr(cash)}</b>
+                </span>
+              )}
             </div>
             {data.unreviewed > 0 && (
               <a class="pill" href="#/review">
@@ -90,8 +113,8 @@ export default function Month({ month }: { month: string }) {
 
           <h2 class="sec">By category</h2>
           <div class="cats">
-            {data.by_category.length === 0 && <p class="empty">No spending this month.</p>}
-            {data.by_category.map((c) => {
+            {cats.length === 0 && <p class="empty">No spending this month.</p>}
+            {cats.map((c) => {
               const cat = c.category_id ? catMap.value.get(c.category_id) : undefined;
               const isOpen = open === c.category_id;
               return (
@@ -104,9 +127,6 @@ export default function Month({ month }: { month: string }) {
                     <span class="cat-amt">{inr(c.total)}</span>
                     <span class="bar-track" aria-hidden="true">
                       <span class="bar" style={{ width: `${(c.total / maxCat) * 100}%` }} />
-                    </span>
-                    <span class="cat-prev">
-                      {prevLabel} {inr(c.prev)}
                     </span>
                   </button>
                   {isOpen && <CategoryList month={month} categoryId={c.category_id} />}
@@ -140,7 +160,7 @@ export default function Month({ month }: { month: string }) {
 /** Single-series column chart of daily spending. Tap a column to open that day. */
 function DailyColumns({ month, daily }: { month: string; daily: Record<string, number> }) {
   const [hover, setHover] = useState<number | null>(null);
-  const days = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+  const days = lastDay(month);
   const values = Array.from({ length: days }, (_, i) => Number(daily[`${month}-${String(i + 1).padStart(2, '0')}`] ?? 0));
   const max = Math.max(...values);
   if (max === 0) return null;
@@ -210,6 +230,10 @@ function DailyColumns({ month, daily }: { month: string; daily: Record<string, n
       </div>
     </div>
   );
+}
+
+function lastDay(month: string) {
+  return new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
 }
 
 function CategoryList({ month, categoryId }: { month: string; categoryId: number | null }) {
