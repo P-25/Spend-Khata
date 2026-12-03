@@ -1,4 +1,5 @@
 import { signal } from '@preact/signals';
+import { clearCache } from './cache';
 import { isPhone, native } from './native';
 
 export const REST_URL = import.meta.env.VITE_REST_URL as string;
@@ -23,6 +24,7 @@ export function setToken(t: string | null) {
   if (t) store.setItem(TOKEN_KEY, t);
   else {
     store.removeItem(TOKEN_KEY);
+    clearCache(); // locked: no saved spending data left on the device
     if (isPhone) native.clearSession().catch(() => {});
   }
 }

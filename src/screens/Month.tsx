@@ -2,28 +2,23 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, errText } from '../api';
 import { TxnRow } from '../components/ui';
 import { addMonths, fmtMonth, fmtShortDay, inr, thisMonth } from '../format';
-import { LIST_FIELDS, catMap, goMonth, sheet, version } from '../store';
+import { LIST_FIELDS, cachedMonth, catMap, loadMonth, goMonth, sheet, version } from '../store';
 import type { MonthSummary, Txn } from '../types';
 
 // Everything on this page is the chosen month only: the 1st to the last day, nothing from other months.
-const cache = new Map<string, MonthSummary>();
 export default function Month({ month }: { month: string }) {
-  const [data, setData] = useState<MonthSummary | undefined>(cache.get(month));
+  const [data, setData] = useState<MonthSummary | undefined>(cachedMonth(month));
   const [err, setErr] = useState('');
   const [open, setOpen] = useState<number | null | undefined>(undefined); // category drill-down
   const v = version.value;
 
   useEffect(() => {
     let live = true;
-    setData(cache.get(month));
+    setData(cachedMonth(month));
     setErr('');
     setOpen(undefined);
-    api
-      .rpc<MonthSummary>('month_summary', { p_month: `${month}-01` })
-      .then((d) => {
-        cache.set(month, d);
-        if (live) setData(d);
-      })
+    loadMonth(month)
+      .then((d) => live && setData(d))
       .catch((e) => live && setErr(errText(e)));
     return () => {
       live = false;

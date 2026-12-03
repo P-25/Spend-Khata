@@ -56,7 +56,7 @@ export function TxnRow({ t, onOpen }: { t: Txn; onOpen: (t: Txn) => void }) {
         {c ? c.emoji : '❔'}
       </span>
       <span class="row-main">
-        <span class="row-title">{t.payee || t.description || 'No name'}</span>
+        <span class="row-title">{t.payee || t.description || c?.name || 'No name'}</span>
         <span class="row-sub">{sub}</span>
       </span>
       <span class="row-amt">

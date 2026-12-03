@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { api, errText } from '../api';
+import { readCache, writeCache } from '../cache';
 import { CategoryChips } from '../components/ui';
 import { fmtShortDay, fmtTime, inr } from '../format';
 import {
@@ -19,7 +20,8 @@ import type { Txn } from '../types';
 const PAGE = 50;
 
 export function Review() {
-  const [items, setItems] = useState<Txn[] | undefined>();
+  // Last list shown instantly; the fresh one replaces it when it arrives.
+  const [items, setItems] = useState<Txn[] | undefined>(readCache<Txn[]>('review'));
   const [more, setMore] = useState(false);
   const [err, setErr] = useState('');
   const [selecting, setSelecting] = useState(false);
@@ -47,6 +49,10 @@ export function Review() {
       live = false;
     };
   }, [v]);
+
+  useEffect(() => {
+    if (items) writeCache('review', items.slice(0, PAGE));
+  }, [items]);
 
   const loadMore = async () => {
     const r = await fetchPage(items?.length ?? 0);

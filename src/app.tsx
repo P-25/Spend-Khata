@@ -20,9 +20,12 @@ export function App() {
 
 function Shell() {
   useEffect(() => {
-    ready.value = false;
     bootstrap()
-      .then(configurePhone)
+      .then(() => {
+        configurePhone();
+        // Fetch the Month and More screens quietly so those tabs open without a pause.
+        setTimeout(() => Promise.all([loadMonth(), loadMore()]).catch(() => {}), 1500);
+      })
       .catch((e) => showToast(errText(e)));
   }, []);
 
