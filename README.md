@@ -32,8 +32,8 @@ The publishable key in `.env.production` is meant to be public: without a PIN se
 
 ## Deploy (GitHub Pages)
 
-Push to a GitHub repo (branch `master`), then in the repo: **Settings → Pages → Source: GitHub Actions**.
-`.github/workflows/deploy.yml` builds and publishes on every push. Site: `https://p-25.github.io/Spend-Khata/`.
+**Off for now** (the repo is private; Pages on a private repo needs a paid plan). `.github/workflows/deploy.yml` only runs when started by hand.
+To publish: **Settings → Pages → Source: GitHub Actions**, then **Actions → Deploy to GitHub Pages → Run workflow**. Site: `https://p-25.github.io/Spend-Khata/`.
 
 ## Android app (bank SMS → notification)
 
