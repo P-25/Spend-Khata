@@ -10,6 +10,7 @@ export default function Month({ month }: { month: string }) {
   const [data, setData] = useState<MonthSummary | undefined>(cachedMonth(month));
   const [err, setErr] = useState('');
   const [open, setOpen] = useState<number | null | undefined>(undefined); // category drill-down
+  const [exporting, setExporting] = useState(false);
   const v = version.value;
 
   useEffect(() => {
@@ -48,6 +49,9 @@ export default function Month({ month }: { month: string }) {
       {data && (
         <>
           <div class="card total">
+            <button type="button" class="btn ghost export-btn" onClick={() => setExporting(true)}>
+              ⤓ Export
+            </button>
             <div class="total-label">Spent{isCurrent ? ' so far' : ''}</div>
             <div class="total-num">{inr(data.total)}</div>
             <div class="total-split">
@@ -111,7 +115,112 @@ export default function Month({ month }: { month: string }) {
           )}
         </>
       )}
+      {exporting && <ExportSheet month={month} onClose={() => setExporting(false)} />}
     </section>
+  );
+}
+
+// ───────── export ─────────
+
+type ExportMod = typeof import('../export');
+type Fmt = 'pdf' | 'md' | 'csv';
+type Kind = 'full' | 'statement' | 'category' | 'payee';
+
+const EXPORTS: { kind: Kind; title: string; about: string }[] = [
+  { kind: 'full', title: 'Full month report', about: 'Totals, every category and payee, day by day, and every payment' },
+  { kind: 'statement', title: 'All payments', about: 'Every payment line by line, like a bank statement' },
+  { kind: 'category', title: 'Category-wise', about: 'Which category took the most, with its payments under it' },
+  { kind: 'payee', title: 'Paid-to-wise', about: 'How much went to each person or shop' },
+];
+const FORMATS: { f: Fmt; label: string }[] = [
+  { f: 'pdf', label: 'PDF' },
+  { f: 'csv', label: 'CSV' },
+  { f: 'md', label: 'MD' },
+];
+
+function ExportSheet({ month, onClose }: { month: string; onClose: () => void }) {
+  const [mod, setMod] = useState<ExportMod>();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Awaited<ReturnType<ExportMod['exportMonth']>> | null>(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    // Load the export code and this month's payments while you choose.
+    import('../export')
+      .then((m) => {
+        setMod(m);
+        m.prepare(month, true).catch((e) => setErr(errText(e)));
+      })
+      .catch((e) => setErr(errText(e)));
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [month]);
+
+  const run = async (kind: Kind, f: Fmt) => {
+    if (!mod || busy) return;
+    setBusy(kind + f);
+    setErr('');
+    setSaved(null);
+    try {
+      setSaved(await mod.exportMonth(month, kind, f));
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div class="sheet" role="dialog" aria-label={`Export ${fmtMonth(month)}`}>
+        <div class="sheet-head">
+          <h2>Export {fmtMonth(month)}</h2>
+          <button type="button" class="link" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <p class="hint flush">1st to {lastDay(month)}th only. PDF to read or print, CSV for Excel or Google Sheets, MD for notes.</p>
+        {EXPORTS.map((x) => (
+          <div class="export-row">
+            <div class="export-what">
+              <b>{x.title}</b>
+              <small>{x.about}</small>
+            </div>
+            <div class="export-fmts">
+              {FORMATS.map(({ f, label }) => (
+                <button type="button" class="chip" disabled={!mod || !!busy} aria-label={`${x.title} as ${label}`} onClick={() => run(x.kind, f)}>
+                  {busy === x.kind + f ? '…' : label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {saved && (
+          <div class="export-done" role="status">
+            <div>
+              ✓ Saved <b>{saved.name}</b>
+              {saved.where && <small>in {saved.where}</small>}
+            </div>
+            {(saved.open || saved.share) && (
+              <div class="export-fmts">
+                {saved.open && (
+                  <button type="button" class="btn ghost" onClick={() => saved.open!().catch((e) => setErr(errText(e)))}>
+                    Open
+                  </button>
+                )}
+                {saved.share && (
+                  <button type="button" class="btn primary" onClick={() => saved.share!().catch((e) => setErr(errText(e)))}>
+                    Share
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {err && <p class="error">{err}</p>}
+      </div>
+    </div>
   );
 }
 

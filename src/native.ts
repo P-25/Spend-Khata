@@ -27,6 +27,10 @@ interface SpendKhataPlugin {
   requestSms(): Promise<PhoneStatus>;
   requestNotifications(): Promise<PhoneStatus>;
   openAppSettings(): Promise<void>;
+  /** Saves to Downloads/Spend Khata (Android 10+); older phones get a share-only copy. */
+  saveFile(o: { name: string; mime: string; data: string }): Promise<{ uri: string; where: string | null }>;
+  shareFile(o: { uri: string; mime: string }): Promise<void>;
+  openFile(o: { uri: string; mime: string }): Promise<void>;
   addListener(event: 'route', fn: (d: { route: string }) => void): Promise<PluginListenerHandle>;
 }
 

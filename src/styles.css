@@ -82,6 +82,15 @@ h2 { font-size: 1.05rem; margin: 0; }
 /* cards */
 .card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 12px; }
 .total { position: relative; }
+.export-btn { position: absolute; top: 12px; right: 12px; padding: 8px 12px; font-size: 0.85rem; }
+.export-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.export-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.export-what small { color: var(--text-2); font-size: 0.8rem; }
+.export-fmts { display: flex; gap: 6px; flex: none; }
+.export-fmts .chip { min-width: 52px; font-weight: 700; }
+.export-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--brand-soft); border-radius: 12px; padding: 10px 12px; word-break: break-all; }
+.export-done small { display: block; color: var(--text-2); }
+.hint.flush { margin: 0; }
 .total-label { color: var(--text-2); font-size: 0.9rem; }
 .total-num { font-size: 2.2rem; font-weight: 750; letter-spacing: -0.02em; margin: 2px 0 4px; font-variant-numeric: tabular-nums; }
 .total-split { color: var(--text-2); font-size: 0.9rem; }
