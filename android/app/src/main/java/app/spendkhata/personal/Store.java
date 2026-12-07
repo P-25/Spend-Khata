@@ -22,6 +22,8 @@ import java.util.List;
  *   buttons      [categoryId, ...]   the two category buttons on the notification
  *   queue        [{id, body}]        new transactions not yet sent (offline / locked)
  *   patches      [{id, body}]        notification button taps not yet sent
+ *   reminders    boolean             7 / 8 / 9 pm reminders on (default true)
+ *   remindersDone yyyy-MM-dd         "All added" tapped that day
  */
 final class Store {
     private static final String FILE = "spendkhata";
@@ -52,6 +54,14 @@ final class Store {
                 .putString("buttons", buttons.toString())
                 .apply();
     }
+
+    /** Evening "add today's missing payments" reminders (Reminders.java). On unless turned off in More. */
+    boolean remindersOn() { return p.getBoolean("reminders", true); }
+    void setRemindersOn(boolean on) { p.edit().putBoolean("reminders", on).apply(); }
+
+    /** The day (yyyy-MM-dd) "All added" was tapped: no more reminders that evening. */
+    String remindersDoneOn() { return p.getString("remindersDone", ""); }
+    void setRemindersDoneOn(String day) { p.edit().putString("remindersDone", day).apply(); }
 
     boolean configured() {
         return restUrl() != null && apiKey() != null;

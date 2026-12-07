@@ -85,6 +85,18 @@ function PhoneCapture() {
           </button>
         )}
       </div>
+      <div class="acc">
+        <span>
+          Evening reminders
+          <br />
+          <small>7, 8 and 9 pm: add payments that had no bank SMS</small>
+        </span>
+        {s && (
+          <button type="button" class={'btn ' + (s.reminders ? 'ghost' : 'primary')} onClick={() => ask(() => native.setReminders({ on: !s.reminders }))}>
+            {s.reminders ? 'Turn off' : 'Turn on'}
+          </button>
+        )}
+      </div>
       {s && s.pending > 0 && (
         <div class="acc">
           <span>{s.pending} waiting to send</span>

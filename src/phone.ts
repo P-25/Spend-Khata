@@ -3,7 +3,7 @@ import { signal } from '@preact/signals';
 import { isPhone, native, type PhoneStatus } from './native';
 import { API_KEY, REST_URL, token } from './session';
 import { addDays, today } from './format';
-import { accounts, categories, changed } from './store';
+import { accounts, categories, changed, sheet } from './store';
 
 export const phoneStatus = signal<PhoneStatus | null>(null);
 
@@ -60,13 +60,24 @@ function refreshAll() {
   changed(t, addDays(t, -1), addDays(t, -2), addDays(t, -3));
 }
 
+/** Opens a screen from a notification. "#/day/<date>/add" (evening reminder) opens quick add on that day. */
+export function go(route: string) {
+  const add = /^#\/day\/(\d{4}-\d{2}-\d{2})\/add$/.exec(route);
+  if (add) {
+    location.hash = '#/day/' + add[1];
+    sheet.value = { date: add[1] };
+  } else {
+    location.hash = route;
+  }
+}
+
 let started = false;
 /** One-time listeners: notification taps open the right screen; coming back refreshes. */
 export function startPhone() {
   if (!isPhone || started) return;
   started = true;
-  native.takeLaunchRoute().then(({ route }) => route && (location.hash = route)).catch(() => {});
-  native.addListener('route', ({ route }) => (location.hash = route)).catch(() => {});
+  native.takeLaunchRoute().then(({ route }) => route && go(route)).catch(() => {});
+  native.addListener('route', ({ route }) => go(route)).catch(() => {});
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !token.value) return;
     refreshAll();

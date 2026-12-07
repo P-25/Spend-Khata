@@ -9,6 +9,8 @@ export interface PhoneStatus {
   /** SMS transactions or button taps waiting to be sent (offline or locked). */
   pending: number;
   signedIn: boolean;
+  /** 7 / 8 / 9 pm "add today's missing payments" reminders. */
+  reminders: boolean;
 }
 
 interface SpendKhataPlugin {
@@ -27,6 +29,7 @@ interface SpendKhataPlugin {
   requestSms(): Promise<PhoneStatus>;
   requestNotifications(): Promise<PhoneStatus>;
   openAppSettings(): Promise<void>;
+  setReminders(o: { on: boolean }): Promise<PhoneStatus>;
   /** Saves to Downloads/Spend Khata (Android 10+); older phones get a share-only copy. */
   saveFile(o: { name: string; mime: string; data: string }): Promise<{ uri: string; where: string | null }>;
   shareFile(o: { uri: string; mime: string }): Promise<void>;

@@ -53,6 +53,8 @@ public class SpendKhataPlugin extends Plugin {
     @Override
     public void load() {
         Notify.ensureChannel(getContext());
+        Reminders.ensureChannel(getContext());
+        Reminders.schedule(getContext());
     }
 
     @Override
@@ -134,6 +136,14 @@ public class SpendKhataPlugin extends Plugin {
 
     @PermissionCallback
     private void afterPermission(PluginCall call) {
+        call.resolve(status());
+    }
+
+    /** Turns the 7 / 8 / 9 pm reminders on or off. */
+    @PluginMethod
+    public void setReminders(PluginCall call) {
+        new Store(getContext()).setRemindersOn(call.getBoolean("on", true));
+        Reminders.schedule(getContext());
         call.resolve(status());
     }
 
@@ -230,6 +240,7 @@ public class SpendKhataPlugin extends Plugin {
         o.put("notifications", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
         o.put("pending", s.pending());
         o.put("signedIn", s.token() != null);
+        o.put("reminders", s.remindersOn());
         return o;
     }
 }

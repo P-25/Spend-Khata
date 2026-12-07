@@ -86,7 +86,7 @@ final class Notify {
         NotificationManagerCompat.from(c).cancel(nid);
     }
 
-    private static PendingIntent open(Context c, int nid, String route) {
+    static PendingIntent open(Context c, int nid, String route) {
         Intent i = new Intent(c, MainActivity.class)
                 .setAction(Intent.ACTION_VIEW)
                 .putExtra(MainActivity.EXTRA_ROUTE, route)
