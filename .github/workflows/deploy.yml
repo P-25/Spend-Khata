@@ -1,10 +1,8 @@
 name: Deploy to GitHub Pages
 
-# Manual only for now: GitHub Pages is not enabled (the repo is private and Pages on a
-# private repo needs a paid plan). To publish the website: turn Pages on (Settings → Pages →
-# Source: GitHub Actions), then Actions → "Deploy to GitHub Pages" → Run workflow, or put the
-# push trigger back.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:

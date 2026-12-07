@@ -32,8 +32,8 @@ The publishable key in `.env.production` is meant to be public: without a PIN se
 
 ## Deploy (GitHub Pages)
 
-**Off for now** (the repo is private; Pages on a private repo needs a paid plan). `.github/workflows/deploy.yml` only runs when started by hand.
-To publish: **Settings → Pages → Source: GitHub Actions**, then **Actions → Deploy to GitHub Pages → Run workflow**. Site: `https://p-25.github.io/Spend-Khata/`.
+Every push to `master` deploys `.github/workflows/deploy.yml` (Pages source: GitHub Actions). Site: `https://p-25.github.io/Spend-Khata/`.
+The repo and site are public on purpose: the page holds no data, and everything in Supabase needs the PIN session.
 
 ## Android app (bank SMS → notification)
 
