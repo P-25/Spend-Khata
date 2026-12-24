@@ -56,6 +56,8 @@ public class SmsReceiver extends BroadcastReceiver {
                 for (Map.Entry<String, StringBuilder> e : bodies.entrySet()) {
                     IciciSms.Result r = IciciSms.parse(e.getKey(), e.getValue().toString(), mine);
                     if (r.isDebit()) handleDebit(app, store, e.getKey(), e.getValue().toString(), times.get(e.getKey()), r);
+                    // A debit on your account in wording we don't know (the bank changed it): say so, never drop it silently.
+                    else if ("unreadable".equals(r.reason)) Notify.unreadable(app, times.get(e.getKey()));
                 }
             } catch (Exception ignored) {
             } finally {

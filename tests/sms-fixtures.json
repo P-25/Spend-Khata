@@ -15,6 +15,18 @@
       "expect": { "kind": "debit", "amount": 10326, "date": "2026-12-01", "payee": "ASHA MAJUMDAR", "upiRef": "444455556666" }
     },
     {
+      "name": "UPI debit, wording since Dec 2026",
+      "sender": "AX-ICICIT-S",
+      "body": "ICICI Bank Savings Account XX777 is debited for Rs 75.00 on 24-Dec-26 at 10:15:30 for payment to Ravi Kumar from UPI App. UPI Ref. No.: 111122223333. Call 18002662 for dispute.",
+      "expect": { "kind": "debit", "amount": 75, "date": "2026-12-24", "payee": "Ravi Kumar", "upiRef": "111122223333", "accountLast": "777" }
+    },
+    {
+      "name": "UPI debit, wording since Dec 2026, dots in name, big amount",
+      "sender": "AX-ICICIT-S",
+      "body": "ICICI Bank Savings Account XX777 is debited for Rs 1,250.50 on 24-Dec-26 at 10:15:30 for payment to MR. R. KUMAR from UPI App. UPI Ref. No.: 111122223333. Call 18002662 for dispute.",
+      "expect": { "kind": "debit", "amount": 1250.5, "date": "2026-12-24", "payee": "MR. R. KUMAR", "upiRef": "111122223333", "accountLast": "777" }
+    },
+    {
       "name": "Bill pay / internet transfer",
       "sender": "BP-ICICIT-S",
       "body": "ICICI Bank Acc XX777 debited Rs. 2,450.00 on 01-Dec-26 InfoBIL*INFT*FL12.Avl Bal Rs. 52,040.50.To dispute call 18002662 or SMS BLOCK 777 to 9215676766",

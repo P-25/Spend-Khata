@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import java.text.NumberFormat;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
@@ -79,6 +80,31 @@ final class Notify {
             NotificationManagerCompat.from(c).notify(nid, b.build());
         } catch (SecurityException ignored) {
             // notification permission was withdrawn; the transaction still waits in "To review"
+        }
+    }
+
+    /** A debit SMS whose wording the parser doesn't know: nothing is saved, tapping opens quick add. */
+    @SuppressLint("MissingPermission") // checked with areNotificationsEnabled() and caught below
+    static void unreadable(Context c, long when) {
+        if (!NotificationManagerCompat.from(c).areNotificationsEnabled()) return;
+        ensureChannel(c);
+        int nid = ("unreadable" + when).hashCode();
+        String day = Reminders.day(new Date(when > 0 ? when : System.currentTimeMillis()));
+        String text = "The bank's SMS wording is new, so this payment was not saved. Check the SMS and tap to add it.";
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_khata)
+                .setColor(ContextCompat.getColor(c, R.color.colorPrimary))
+                .setContentTitle("Couldn't read an ICICI debit SMS")
+                .setContentText(text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setAutoCancel(true)
+                .setContentIntent(open(c, nid, "#/day/" + day + "/add"));
+        try {
+            NotificationManagerCompat.from(c).notify(nid, b.build());
+        } catch (SecurityException ignored) {
         }
     }
 

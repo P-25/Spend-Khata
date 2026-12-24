@@ -50,6 +50,12 @@ public final class IciciSms {
             "Acc(?:t|ount)?\\s+XX(\\d{3,6})\\s+debited\\s+(?:for\\s+)?" + AMOUNT + "\\s+on\\s+" + DATE
                     + ";\\s*(.+?)\\s+credited\\.\\s*UPI:?\\s*(\\d{12})", CI);
 
+    // Wording since Dec 2026: "is debited for Rs 75.00 on 24-Dec-26 at 10:15:30 for payment to NAME from UPI App. UPI Ref. No.: ..."
+    private static final Pattern UPI_PAYMENT = Pattern.compile(
+            "Acc(?:t|ount)?\\s+XX(\\d{3,6})\\s+(?:is\\s+)?debited\\s+(?:for\\s+)?" + AMOUNT + "\\s+on\\s+" + DATE
+                    + "(?:\\s+at\\s+[\\d:]+)?\\s+for\\s+payment\\s+to\\s+(.+?)(?:\\s+from\\s+[^.]+)?\\."
+                    + "\\s*UPI\\s+Ref\\.?\\s*(?:No\\.?)?\\s*:?\\s*(\\d{12})", CI);
+
     private static final Pattern OTHER_DEBIT = Pattern.compile(
             "Acc(?:t|ount)?\\s+XX(\\d{3,6})\\s+(?:is\\s+)?debited\\s+(?:for\\s+|with\\s+)?" + AMOUNT + "\\s+on\\s+" + DATE
                     + "\\s*(.*?)\\.?\\s*Av[lb]\\.?\\s*Bal\\.?\\s*" + AMOUNT, CI);
@@ -80,7 +86,12 @@ public final class IciciSms {
         if (!DEBITED.matcher(text).find()) return Result.ignore("not-a-debit");
 
         Matcher u = UPI_DEBIT.matcher(text);
-        if (u.find()) {
+        boolean upi = u.find();
+        if (!upi) {
+            u = UPI_PAYMENT.matcher(text);
+            upi = u.find();
+        }
+        if (upi) {
             if (!owned(u.group(1), myAccounts)) return Result.ignore("other-account");
             String date = isoDate(u.group(3));
             if (date == null) return Result.ignore("unreadable");

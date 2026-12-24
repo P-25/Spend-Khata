@@ -5,6 +5,8 @@
 //
 // Kept (account debits only):
 //   UPI   "ICICI Bank Acct XX777 debited for Rs 75.00 on 30-Nov-26; RAVI KUMAR credited. UPI:111122223333. Call …"
+//   UPI   "ICICI Bank Savings Account XX777 is debited for Rs 75.00 on 24-Dec-26 at 10:15:30 for payment to RAVI KUMAR
+//          from UPI App. UPI Ref. No.: 111122223333. Call …"  (wording since Dec 2026)
 //   Other "ICICI Bank Acc XX777 debited Rs. 2,450.00 on 01-Dec-26 InfoBIL*INFT*FL12.Avl Bal Rs. 52,040.50.To dispute …"
 //   ATM   "ICICI Bank Acc XX777 debited Rs. 20,000.00 on 24-Nov-26 CAM*01234ABC*. Avb Bal Rs. 1,24,100.00. To dispute …"
 // Ignored:
@@ -65,6 +67,12 @@ const UPI_DEBIT = new RegExp(
   'i',
 );
 
+// "Account XX777 is debited for Rs 75.00 on 24-Dec-26 at 10:15:30 for payment to RAVI KUMAR from UPI App. UPI Ref. No.: 111122223333"
+const UPI_PAYMENT = new RegExp(
+  String.raw`Acc(?:t|ount)?\s+XX(\d{3,6})\s+(?:is\s+)?debited\s+(?:for\s+)?${AMOUNT}\s+on\s+${DATE}(?:\s+at\s+[\d:]+)?\s+for\s+payment\s+to\s+(.+?)(?:\s+from\s+[^.]+)?\.\s*UPI\s+Ref\.?\s*(?:No\.?)?\s*:?\s*(\d{12})`,
+  'i',
+);
+
 // "Acc XX777 debited Rs. 20,000.00 on 24-Nov-26 CAM*01234ABC*. Avb Bal Rs. 1,24,100.00"
 const OTHER_DEBIT = new RegExp(
   String.raw`Acc(?:t|ount)?\s+XX(\d{3,6})\s+(?:is\s+)?debited\s+(?:for\s+|with\s+)?${AMOUNT}\s+on\s+${DATE}\s*(.*?)\.?\s*Av[lb]\.?\s*Bal\.?\s*${AMOUNT}`,
@@ -84,7 +92,7 @@ export function parseIciciSms(sender: string, body: string, myAccounts: string[]
 
   const owned = (last: string) => myAccounts.some((a) => a.endsWith(last) || last.endsWith(a));
 
-  const u = text.match(UPI_DEBIT);
+  const u = text.match(UPI_DEBIT) ?? text.match(UPI_PAYMENT);
   if (u) {
     const date = isoDate(u[3]);
     if (!owned(u[1])) return { kind: 'ignore', reason: 'other-account' };
@@ -120,7 +128,7 @@ export function parseIciciSms(sender: string, body: string, myAccounts: string[]
   }
 
   // Says "debited" for one of your accounts but in a format we don't know yet:
-  // keep it as unreadable so the app can put it in Review instead of losing it.
+  // report it as unreadable so the phone can ask you to add it by hand instead of losing it.
   const acct = text.match(/Acc(?:t|ount)?\s+XX(\d{3,6})/i);
   if (acct && owned(acct[1])) return { kind: 'ignore', reason: 'unreadable' };
   return { kind: 'ignore', reason: 'other-account' };
